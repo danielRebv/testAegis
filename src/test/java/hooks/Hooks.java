@@ -46,21 +46,41 @@ public class Hooks {
     @After
     public void tearDown(Scenario scenario) {
 
-        if (executionType == ExecutionType.REMOTE) {
-            JavascriptExecutor js = (JavascriptExecutor) DriverManager.getDriver();
+        Throwable failure = null;
 
-            if (scenario.isFailed()) {
-                js.executeScript("lambda-status=failed");
-            } else {
-                js.executeScript("lambda-status=passed");
+        try {
+            WebDriver driver = DriverManager.getDriver();
+            if (executionType == ExecutionType.REMOTE && driver != null) {
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+
+                if (scenario.isFailed()) {
+                    js.executeScript("lambda-status=failed");
+                } else {
+                    js.executeScript("lambda-status=passed");
+                }
+            }
+        } catch (RuntimeException | Error e) {
+            failure = e;
+        } finally {
+            try {
+                DriverManager.quitDriver();
+            } catch (RuntimeException | Error e) {
+                if (failure == null) {
+                    failure = e;
+                } else if (failure != e) {
+                    failure.addSuppressed(e);
+                }
+            } finally {
+                DriverFactory.clearFeatureName();
+                DriverFactory.clearScenarioName();
             }
         }
 
-        try {
-            DriverManager.quitDriver();
-        } finally {
-            DriverFactory.clearFeatureName();
-            DriverFactory.clearScenarioName();
+        if (failure instanceof RuntimeException e) {
+            throw e;
+        }
+        if (failure instanceof Error e) {
+            throw e;
         }
     }
     private void configureWindow(WebDriver driver, DeviceProfile deviceProfile) {
