@@ -180,3 +180,30 @@ tasks.register("azureLocalSingle", Test) {
     systemProperty "azure.local.bypass", "true"
     environment "OFFICIAL_AZURE_RUN", "true"
 }
+
+def d12ConfigurableProperties = [
+    test            : ['env', 'browser', 'baseUrl', 'headless'],
+    localSingle     : ['env', 'browser', 'baseUrl', 'headless'],
+    localHeadless   : ['env', 'baseUrl'],
+    remoteParallel  : ['env', 'browser', 'baseUrl'],
+    azureLocalSingle: ['env', 'browser', 'baseUrl']
+]
+
+tasks.withType(Test).configureEach { Test task ->
+    def allowed = d12ConfigurableProperties[task.name]
+    if (allowed != null) {
+        allowed.each { String key ->
+            def value = System.getProperty(key)
+            if (value != null) {
+                task.systemProperty(key, value)
+            }
+        }
+
+        if (task.name == 'test') {
+            def tags = System.getProperty('tags')
+            if (tags != null) {
+                task.systemProperty('cucumber.filter.tags', tags)
+            }
+        }
+    }
+}
