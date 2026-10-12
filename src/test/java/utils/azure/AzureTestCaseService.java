@@ -322,6 +322,11 @@ public class AzureTestCaseService {
                 RequestBody.create(body, MediaType.parse("application/json"))
         )) {
 
+            if (response.code() != 200 && response.code() != 201) {
+                throw new RuntimeException("Error agregando resultado al run: " + response.code()
+                        + " Body: " + response.body().string());
+            }
+
             String responseBody = response.body().string();
 
             JSONObject json = new JSONObject(responseBody);
@@ -340,10 +345,6 @@ public class AzureTestCaseService {
                     AzureClient.getCurrentUserId()
             );
 
-
-            if (response.code() != 200 && response.code() != 201) {
-                throw new RuntimeException("Error agregando resultado al run: " + response.code());
-            }
 
             return resultId;
         }
