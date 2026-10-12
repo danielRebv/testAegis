@@ -77,7 +77,7 @@ public class AzureTestCaseService {
 
         try (Response response = AzureClient.patchJson(endpoint, body)) {
 
-            String json = response.body().string();
+            String json = AzureClient.getValidatedBody(response);
             JsonNode root = mapper.readTree(json);
 
             return root.get("id").asInt();
