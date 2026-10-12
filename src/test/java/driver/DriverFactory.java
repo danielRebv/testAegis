@@ -44,6 +44,11 @@ public class DriverFactory {
 
     public static WebDriver createDriver(BrowserType browserType, ExecutionType executionType, DeviceProfile deviceProfile) {
 
+        if (executionType == ExecutionType.REMOTE && deviceProfile.isMobile()) {
+            throw new IllegalArgumentException(
+                    "Los perfiles móviles no están soportados en REMOTE");
+        }
+
         return switch (executionType) {
 
             case LOCAL -> createLocalDriver(browserType,deviceProfile);
