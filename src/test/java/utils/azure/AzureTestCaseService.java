@@ -528,6 +528,7 @@ public class AzureTestCaseService {
         String body = "[" + String.join(",", operations) + "]";
 
         try (Response response = AzureClient.patch(endpoint, body)) {
+            AzureClient.getValidatedBody(response);
             //System.out.println("🛠 UPDATE STATUS: " + response.code());
             //System.out.println("🛠 UPDATE RESPONSE: " + response.body().string());
         }
