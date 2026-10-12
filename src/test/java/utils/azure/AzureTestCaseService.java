@@ -41,39 +41,18 @@ public class AzureTestCaseService {
         //System.out.println("DataSource XML: " + dataSourceXml);
 
 
-        stepsXml = stepsXml.replace("\"", "\\\"").replace("\n", "").replace("\r", "");
-        parametersXml = parametersXml.replace("\"", "\\\"").replace("\n", "").replace("\r", "");
-        dataSourceXml = dataSourceXml.replace("\"", "\\\"").replace("\n", "").replace("\r", "");
+        // Preserve XML newline normalization; ObjectMapper handles JSON escaping.
+        stepsXml = stepsXml.replace("\n", "").replace("\r", "");
+        parametersXml = parametersXml.replace("\n", "").replace("\r", "");
+        dataSourceXml = dataSourceXml.replace("\n", "").replace("\r", "");
 
-        String body = """
-                [
-                  {
-                    "op": "add",
-                    "path": "/fields/System.Title",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "add",
-                    "path": "/fields/Microsoft.VSTS.TCM.Steps",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "add",
-                    "path": "/fields/Microsoft.VSTS.TCM.Parameters",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "add",
-                    "path": "/fields/Microsoft.VSTS.TCM.LocalDataSource",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "add",
-                    "path": "/fields/System.Tags",
-                    "value": "tc:%s"
-                  }
-                ]
-                """.formatted(title, stepsXml, parametersXml, dataSourceXml, automationId);
+        String body = mapper.writeValueAsString(List.of(
+                Map.of("op", "add", "path", "/fields/System.Title", "value", String.valueOf(title)),
+                Map.of("op", "add", "path", "/fields/Microsoft.VSTS.TCM.Steps", "value", stepsXml),
+                Map.of("op", "add", "path", "/fields/Microsoft.VSTS.TCM.Parameters", "value", parametersXml),
+                Map.of("op", "add", "path", "/fields/Microsoft.VSTS.TCM.LocalDataSource", "value", dataSourceXml),
+                Map.of("op", "add", "path", "/fields/System.Tags", "value", "tc:" + automationId)
+        ));
 
         try (Response response = AzureClient.patchJson(endpoint, body)) {
 
@@ -104,11 +83,8 @@ public class AzureTestCaseService {
     public static Integer findTestCaseByTitle(String title) throws IOException {
 
         // 🔹 Query WIQL
-        String query = """
-                {
-                  "query": "SELECT [System.Id] FROM WorkItems WHERE [System.Title] = '%s' AND [System.WorkItemType] = 'Test Case'"
-                }
-                """.formatted(title);
+        String wiql = "SELECT [System.Id] FROM WorkItems WHERE [System.Title] = '%s' AND [System.WorkItemType] = 'Test Case'".formatted(title);
+        String query = mapper.writeValueAsString(Map.of("query", wiql));
 
         RequestBody body = RequestBody.create(
                 query,
@@ -180,39 +156,18 @@ public class AzureTestCaseService {
 //        System.out.println("DataSource XML: " + dataSourceXml);
 
 
-        stepsXml = stepsXml.replace("\"", "\\\"").replace("\n", "").replace("\r", "");
-        parametersXml = parametersXml.replace("\"", "\\\"").replace("\n", "").replace("\r", "");
-        dataSourceXml = dataSourceXml.replace("\"", "\\\"").replace("\n", "").replace("\r", "");
+        // Preserve XML newline normalization; ObjectMapper handles JSON escaping.
+        stepsXml = stepsXml.replace("\n", "").replace("\r", "");
+        parametersXml = parametersXml.replace("\n", "").replace("\r", "");
+        dataSourceXml = dataSourceXml.replace("\n", "").replace("\r", "");
 
-        String body = """
-                [
-                  {
-                    "op": "replace",
-                    "path": "/fields/System.Title",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "replace",
-                    "path": "/fields/Microsoft.VSTS.TCM.Steps",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "replace",
-                    "path": "/fields/Microsoft.VSTS.TCM.Parameters",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "replace",
-                    "path": "/fields/Microsoft.VSTS.TCM.LocalDataSource",
-                    "value": "%s"
-                  },
-                  {
-                    "op": "add",
-                    "path": "/fields/System.Tags",
-                    "value": "tc:%s"
-                  }
-                ]
-                """.formatted(title, stepsXml, parametersXml, dataSourceXml, automationId);
+        String body = mapper.writeValueAsString(List.of(
+                Map.of("op", "replace", "path", "/fields/System.Title", "value", String.valueOf(title)),
+                Map.of("op", "replace", "path", "/fields/Microsoft.VSTS.TCM.Steps", "value", stepsXml),
+                Map.of("op", "replace", "path", "/fields/Microsoft.VSTS.TCM.Parameters", "value", parametersXml),
+                Map.of("op", "replace", "path", "/fields/Microsoft.VSTS.TCM.LocalDataSource", "value", dataSourceXml),
+                Map.of("op", "add", "path", "/fields/System.Tags", "value", "tc:" + automationId)
+        ));
 
         try (Response response = AzureClient.patch(endpoint, body)) {
             if (!response.isSuccessful()) {
@@ -303,19 +258,15 @@ public class AzureTestCaseService {
             String comment
     ) throws IOException {
 
-        String body = """
-                [
-                  {
-                    "testPoint": { "id": %d },
-                    "testCase": { "id": %d },
-                    "testCaseRevision": 1,
-                    "testCaseTitle": "%s",
-                    "outcome": "%s",
-                    "state": "Completed",
-                    "comment": "%s"
-                  }
-                ]
-                """.formatted(testPointId, testCaseId, testCaseTitle, outcome, comment);
+        String body = mapper.writeValueAsString(List.of(Map.of(
+                "testPoint", Map.of("id", testPointId),
+                "testCase", Map.of("id", testCaseId),
+                "testCaseRevision", 1,
+                "testCaseTitle", String.valueOf(testCaseTitle),
+                "outcome", String.valueOf(outcome),
+                "state", "Completed",
+                "comment", String.valueOf(comment)
+        )));
 
         try (Response response = AzureClient.post(
                 AzureClient.getProject() + "/_apis/test/Runs/" + runId + "/results?api-version=7.1",
@@ -453,79 +404,28 @@ public class AzureTestCaseService {
                 "/_apis/wit/workitems/" + testCaseId + "?api-version=7.1";
 
 
-        List<String> operations = new ArrayList<>();
+        List<Map<String, Object>> operations = new ArrayList<>();
 
-// TAGS
         if (tags != null) {
-            operations.add("""
-                    {
-                      "op": "add",
-                      "path": "/fields/System.Tags",
-                      "value": "%s"
-                    }
-                    """.formatted(tags.replace(",", ";")));
+            operations.add(Map.of("op", "add", "path", "/fields/System.Tags",
+                    "value", tags.replace(",", ";")));
         }
-
-// PRIORITY
         if (priority != null) {
-            operations.add("""
-                    {
-                      "op": "add",
-                      "path": "/fields/Microsoft.VSTS.Common.Priority",
-                      "value": %s
-                    }
-                    """.formatted(priority));
+            operations.add(Map.of("op", "add", "path", "/fields/Microsoft.VSTS.Common.Priority",
+                    "value", mapper.readTree(priority)));
         }
-
-// TIPO TEST
-        //if (tipoTest != null) {
-        operations.add("""
-                {
-                  "op": "add",
-                  "path": "/fields/Custom.TipoTest",
-                  "value": "Web"
-                }
-                """.formatted(tipoTest));
-        //}
-
-// TIPO SUITE
-        //if (tipoSuite != null) {
-        operations.add("""
-                {
-                  "op": "add",
-                  "path": "/fields/Custom.TipoSuite",
-                  "value": "Regresión"
-                }
-                """.formatted(tipoSuite));
-        // }
-
-// COMPONENT
+        operations.add(Map.of("op", "add", "path", "/fields/Custom.TipoTest", "value", "Web"));
+        operations.add(Map.of("op", "add", "path", "/fields/Custom.TipoSuite", "value", "Regresión"));
         if (component != null) {
-            operations.add("""
-                    {
-                      "op": "add",
-                      "path": "/fields/Custom.Component",
-                      "value": "%s"
-                    }
-                    """.formatted(component));
+            operations.add(Map.of("op", "add", "path", "/fields/Custom.Component", "value", component));
         }
-
-        //automated STATUS
-        operations.add("""
-                 {
-                  "op": "add",
-                  "path": "/fields/System.State",
-                  "value": "Automated"
-                 }   \s
-                \s""");
-
+        operations.add(Map.of("op", "add", "path", "/fields/System.State", "value", "Automated"));
 
         if (operations.isEmpty()) {
             return;
         }
 
-
-        String body = "[" + String.join(",", operations) + "]";
+        String body = mapper.writeValueAsString(operations);
 
         try (Response response = AzureClient.patch(endpoint, body)) {
             AzureClient.getValidatedBody(response);
@@ -582,13 +482,8 @@ public class AzureTestCaseService {
 
         if (automationId == null) return null;
 
-        String query = """
-                {
-                  "query": "SELECT [System.Id] FROM WorkItems 
-                            WHERE [System.WorkItemType] = 'Test Case'
-                            AND [System.Tags] CONTAINS 'tc:%s'"
-                }
-                """.formatted(automationId);
+        String wiql = "SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'Test Case' AND [System.Tags] CONTAINS 'tc:%s'".formatted(automationId);
+        String query = mapper.writeValueAsString(Map.of("query", wiql));
 
         RequestBody body = RequestBody.create(
                 query,
