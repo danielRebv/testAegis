@@ -83,11 +83,8 @@ public class AzureTestCaseService {
     public static Integer findTestCaseByTitle(String title) throws IOException {
 
         // 🔹 Query WIQL
-        String query = """
-                {
-                  "query": "SELECT [System.Id] FROM WorkItems WHERE [System.Title] = '%s' AND [System.WorkItemType] = 'Test Case'"
-                }
-                """.formatted(title);
+        String wiql = "SELECT [System.Id] FROM WorkItems WHERE [System.Title] = '%s' AND [System.WorkItemType] = 'Test Case'".formatted(title);
+        String query = mapper.writeValueAsString(Map.of("query", wiql));
 
         RequestBody body = RequestBody.create(
                 query,
@@ -485,13 +482,8 @@ public class AzureTestCaseService {
 
         if (automationId == null) return null;
 
-        String query = """
-                {
-                  "query": "SELECT [System.Id] FROM WorkItems 
-                            WHERE [System.WorkItemType] = 'Test Case'
-                            AND [System.Tags] CONTAINS 'tc:%s'"
-                }
-                """.formatted(automationId);
+        String wiql = "SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'Test Case' AND [System.Tags] CONTAINS 'tc:%s'".formatted(automationId);
+        String query = mapper.writeValueAsString(Map.of("query", wiql));
 
         RequestBody body = RequestBody.create(
                 query,
@@ -810,3 +802,9 @@ public class AzureTestCaseService {
     }
 
 }
+
+
+
+
+
+
