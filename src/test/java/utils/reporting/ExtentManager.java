@@ -3,12 +3,15 @@ package utils.reporting;
 import com.aventstack.extentreports.ExtentReports;
 import com.aventstack.extentreports.reporter.ExtentSparkReporter;
 import com.aventstack.extentreports.reporter.configuration.Theme;
+import config.ConfigLoader;
+import config.ExecutionConfig;
+import java.util.Locale;
 
 public class ExtentManager {
 
     private static ExtentReports extent;
 
-    public static ExtentReports getInstance() {
+    public static synchronized ExtentReports getInstance() {
 
         if (extent == null) {
             String reportPath = System.getProperty("user.dir")
@@ -26,9 +29,9 @@ public class ExtentManager {
             extent = new ExtentReports();
             extent.attachReporter(spark);
             extent.setSystemInfo("Framework", "Selenium + Cucumber");
-            extent.setSystemInfo("Execution", System.getProperty("execution"));
-            extent.setSystemInfo("Browser", System.getProperty("browser"));
-            extent.setSystemInfo("Environment", "QA");
+            extent.setSystemInfo("Execution", ExecutionConfig.getExecution().toUpperCase(Locale.ROOT));
+            extent.setSystemInfo("Browser", ExecutionConfig.getBrowser().toUpperCase(Locale.ROOT));
+            extent.setSystemInfo("Environment", ConfigLoader.getConfig().getEnvironment());
             extent.setSystemInfo("Java Version", System.getProperty("java.version"));
             extent.setSystemInfo("Java VM", System.getProperty("java.vm.name"));
             extent.setSystemInfo("OS", System.getProperty("os.name"));
