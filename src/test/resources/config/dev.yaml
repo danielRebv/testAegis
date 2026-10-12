@@ -1,0 +1,5 @@
+environment: DEV
+baseUrl: https://bankingqa.bice.cl/
+browser: chrome
+execution: local
+

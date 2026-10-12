@@ -1,0 +1,182 @@
+plugins {
+    id 'java'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    test {
+        resources {
+            srcDirs = [
+                    "src/test/resources",
+                    "src/test/java"
+            ]
+            exclude "**/*.java"
+        }
+    }
+}
+java{
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    implementation "org.seleniumhq.selenium:selenium-java:4.50.0"
+    implementation "io.cucumber:cucumber-java:7.34.2"
+    implementation "io.cucumber:cucumber-junit-platform-engine:7.34.2"
+    implementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    implementation "io.github.bonigarcia:webdrivermanager:6.3.4"
+    implementation "org.slf4j:slf4j-api:2.0.17"
+    implementation "ch.qos.logback:logback-classic:1.5.29"
+    implementation "org.junit.platform:junit-platform-suite:1.10.2"
+    implementation 'com.aventstack:extentreports:5.0.9'
+    implementation 'org.yaml:snakeyaml:2.2'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.0'
+    implementation 'org.json:json:20231013'
+    implementation("io.rest-assured:rest-assured:6.0.1")
+    implementation "com.oracle.database.jdbc:ojdbc11:23.26.0.0.0"
+    implementation 'org.apache.poi:poi-ooxml:5.5.1'
+    implementation 'org.apache.pdfbox:pdfbox:3.0.7'
+
+}
+
+test {
+    useJUnitPlatform()
+
+}
+
+
+// ==========================
+// LOCAL - 1 HILO
+// ==========================
+tasks.register("localSingle", Test) {
+    useJUnitPlatform()
+    outputs.upToDateWhen {false}
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    systemProperty "webdriver.chrome.silentOutput", "true"
+    systemProperty "execution", "LOCAL"
+    def browser = System.getProperty("browser") ?: "CHROME"
+    systemProperty "browser", browser
+    def env = System.getProperty("env") ?: "qa"
+    systemProperty "env", env
+    def tags = System.getProperty("tags")
+
+    if (tags != null) {
+        systemProperty "cucumber.filter.tags", tags
+    }
+    systemProperty "cucumber.execution.parallel.enabled", "false"
+    maxParallelForks = 1
+}
+//HEADLESSLOCAL
+tasks.register("localHeadless", Test) {
+    useJUnitPlatform()
+    outputs.upToDateWhen { false }
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    systemProperty "webdriver.chrome.silentOutput", "true"
+    systemProperty "execution", "LOCAL"
+    systemProperty "browser", "CHROME"
+    systemProperty "headless", "true"
+    def env = System.getProperty("env") ?: "qa"
+    systemProperty "env", env
+    def tags = System.getProperty("tags")
+    if (tags != null) {
+        systemProperty "cucumber.filter.tags", tags
+    }
+    def threads = System.getProperty("threads") ?: "3"
+    systemProperty "cucumber.execution.parallel.enabled", "true"
+    systemProperty "cucumber.execution.parallel.config.strategy", "fixed"
+    systemProperty "cucumber.execution.parallel.config.fixed.parallelism", threads
+    // CLAVE: no paralelizar también desde Gradle
+    maxParallelForks = 1
+}
+
+tasks.register("remoteParallel", Test) {
+    useJUnitPlatform()
+    outputs.upToDateWhen {false}
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+
+    systemProperty "execution", "REMOTE"
+    def browser = System.getProperty("browser") ?: "CHROME"
+    systemProperty "browser", browser
+    def env = System.getProperty("env") ?: "qa"
+    systemProperty "env", env
+    def threads = System.getProperty("threads") ?: "2"
+    def tags = System.getProperty("tags")
+
+    if (tags) {
+        systemProperty "cucumber.filter.tags", tags
+    }
+
+    systemProperty "cucumber.execution.parallel.enabled", "true"
+    systemProperty "cucumber.execution.parallel.config.strategy", "fixed"
+    systemProperty "cucumber.execution.parallel.config.fixed.parallelism", threads
+
+    maxParallelForks = 1
+}
+
+
+tasks.withType(Test).configureEach {
+    doFirst {
+        file("build").mkdirs()
+        file("build/reports").mkdirs()
+        delete "build/azure-run.txt"
+    }
+}
+tasks.withType(Test).configureEach {
+    ignoreFailures = true
+}
+tasks.register("uploadReport", JavaExec) {
+    mainClass = "utils.azure.AzureUploader"
+    classpath = sourceSets.test.runtimeClasspath
+    doFirst {
+       // println "📤 Subiendo reporte a Azure..."
+        def reportFile = file("build/reports/extent-report.html")
+        if (!reportFile.exists()) {
+            throw new GradleException("No existe el reporte")
+        }
+        def runFile = file("build/azure-run.txt")
+        if (!runFile.exists()) {
+            throw new GradleException("No existe azure-run.txt")
+        }
+    }
+
+}
+tasks.register("azureLocalSingle", Test) {
+    useJUnitPlatform()
+    finalizedBy("uploadReport")
+    outputs.upToDateWhen { false }
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    systemProperty "webdriver.chrome.silentOutput", "true"
+    // Selenium continúa ejecutándose LOCAL
+    systemProperty "execution", "LOCAL"
+    systemProperty "headless", "true"
+    def browser = System.getProperty("browser") ?: "CHROME"
+    systemProperty "browser", browser
+    def env = System.getProperty("env") ?: "qa"
+    systemProperty "env", env
+    def tags = System.getProperty("tags")
+    if (tags != null) {
+        systemProperty "cucumber.filter.tags", tags
+    }
+    def threads = System.getProperty("threads") ?: "3"
+    systemProperty "cucumber.execution.parallel.enabled", "true"
+    systemProperty "cucumber.execution.parallel.config.strategy", "fixed"
+    systemProperty "cucumber.execution.parallel.config.fixed.parallelism", threads
+    // CLAVE: no paralelizar también desde Gradle
+    maxParallelForks = 1
+    // Bypass temporal para publicar resultados oficiales
+    // en Azure mientras no exista pipeline.
+    systemProperty "azure.local.bypass", "true"
+    environment "OFFICIAL_AZURE_RUN", "true"
+}

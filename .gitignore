@@ -1,0 +1,70 @@
+# Java / Gradle generated output
+.gradle/
+**/build/
+out/
+bin/
+target/
+*.class
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# IDE-local state
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# Windows / macOS
+.DS_Store
+**/.DS_Store
+__MACOSX/
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Temporary files, logs and reports
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+/tmp/
+/temp/
+/logs/
+/reports/
+/test-output/
+/screenshots/
+/downloads/
+/allure-results/
+/allure-report/
+/azure-run.txt
+cookies*.txt
+tokens*.txt
+
+# Local secrets and private key stores
+.env
+.env.*
+!.env.example
+!.env.sample
+/secrets/
+/credentials/
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.local.properties
+*.local.yaml
+*.local.yml
+
+# Keep build configuration and the Gradle wrapper, including its JAR.
+# Do not ignore all properties, YAML, JAR, CSV, PDF or SQL files.
+

@@ -1,0 +1,14 @@
+environment: QA
+baseUrl: https://bankingqa.bice.cl/
+browser: chrome
+execution: local
+
+
+database:
+  type: oracle
+  url: jdbc:oracle:thin:@10.110.1.128:1521/orawqa
+  username: por_exp
+
+
+
+

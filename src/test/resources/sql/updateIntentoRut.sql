@@ -1,0 +1,1 @@
+UPDATE tbl_rutbloqueado SET NUM_INTENTO = '{{intento}}' WHERE RUT_USUARIO = '{{rut}}'

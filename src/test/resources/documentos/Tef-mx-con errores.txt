@@ -1,0 +1,2 @@
+80537000  90281301015336          Test tef mx1        0130000000005000100202512040190222000  3EMPRESAS CMPC                           02831301007546          PreProduccion 1                         
+80537000  90281301015336          Test tef mx2        0130000000000100200202512040176513680  6VECTOR CAPITAL CORREDORES DE BOLSA S A  02831301044084          PreProduccion 2                         

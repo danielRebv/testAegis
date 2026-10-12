@@ -1,0 +1,28 @@
+# Normalize source text consistently across platforms.
+* text=auto
+*.java text eol=lf
+*.gradle text eol=lf
+*.properties text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.feature text eol=lf
+*.xml text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+
+# Preserve binary files and byte-sensitive banking upload fixtures.
+*.jar binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary
+*.p12 binary
+*.pfx binary
+*.jks binary
+*.keystore binary
+src/test/resources/documentos/** -text

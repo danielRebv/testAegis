@@ -1,0 +1,8 @@
+package driver;
+
+public enum BrowserType {
+    CHROME,
+    FIREFOX,
+    EDGE,
+    SAFARI
+}
