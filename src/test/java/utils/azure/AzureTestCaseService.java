@@ -120,7 +120,7 @@ public class AzureTestCaseService {
 
         // 🔹 Llamada
         try (Response response = AzureClient.post(endpoint, body)) {
-            String responseBody = response.body().string();
+            String responseBody = AzureClient.getValidatedBody(response);
 
             ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(responseBody);
@@ -260,7 +260,7 @@ public class AzureTestCaseService {
                 RequestBody.create(body, MediaType.parse("application/json"))
         )) {
 
-            String responseBody = response.body().string();
+            String responseBody = AzureClient.getValidatedBody(response);
             return new JSONObject(responseBody).getInt("id");
         }
     }
