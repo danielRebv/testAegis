@@ -5,6 +5,7 @@ import com.aventstack.extentreports.ExtentTest;
 import io.cucumber.plugin.ConcurrentEventListener;
 import io.cucumber.plugin.event.EventPublisher;
 import io.cucumber.plugin.event.TestCaseStarted;
+import io.cucumber.plugin.event.TestCaseFinished;
 import io.cucumber.plugin.event.TestStepFinished;
 import io.cucumber.plugin.event.TestRunFinished;
 import io.cucumber.plugin.event.PickleStepTestStep;
@@ -12,8 +13,12 @@ import driver.DriverManager;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import utils.azure.AzureOfficialRunLifecycle;
+import config.ConfigLoader;
+import config.ExecutionConfig;
+import org.slf4j.MDC;
 
 import java.util.Base64;
+import java.util.Locale;
 
 public class ExtentCucumberListener implements ConcurrentEventListener {
 
@@ -26,6 +31,7 @@ public class ExtentCucumberListener implements ConcurrentEventListener {
 
         publisher.registerHandlerFor(TestCaseStarted.class, this::handleTestCaseStarted);
         publisher.registerHandlerFor(TestStepFinished.class, this::handleTestStepFinished);
+        publisher.registerHandlerFor(TestCaseFinished.class, this::handleTestCaseFinished);
         publisher.registerHandlerFor(TestRunFinished.class, event -> {
 
             try {
@@ -41,6 +47,14 @@ public class ExtentCucumberListener implements ConcurrentEventListener {
 
     private void handleTestCaseStarted(TestCaseStarted event) {
 
+        clearScenarioContext();
+        String browser = ExecutionConfig.getBrowser().toUpperCase(Locale.ROOT);
+        String execution = ExecutionConfig.getExecution().toUpperCase(Locale.ROOT);
+        String env = ConfigLoader.getConfig().getEnvironment();
+        MDC.put("qa.scenarioId", event.getTestCase().getId().toString());
+        MDC.put("qa.env", env);
+        MDC.put("qa.browser", browser);
+        MDC.put("qa.execution", execution);
 
         String uri = event.getTestCase().getUri().toString();
         String featureName =
@@ -62,13 +76,9 @@ public class ExtentCucumberListener implements ConcurrentEventListener {
         scenarioNode.set(scenario);
 
         // Metadata
-        String browser = System.getProperty("browser", "chrome");
-        String execution = System.getProperty("execution", "local");
-        String env = System.getProperty("env", "qa");
-
-        scenario.assignDevice(browser.toUpperCase());
-        scenario.assignCategory(env.toUpperCase());
-        scenario.assignCategory(execution.toUpperCase());
+        scenario.assignDevice(browser);
+        scenario.assignCategory(env.toUpperCase(Locale.ROOT));
+        scenario.assignCategory(execution);
 //        String featureName = event.getTestCase().getUri().toString();
 //        String scenarioName = event.getTestCase().getName();
 //
@@ -88,6 +98,32 @@ public class ExtentCucumberListener implements ConcurrentEventListener {
 //
 //        if (execution != null)
 //            scenario.assignCategory(execution);
+    }
+
+    private void handleTestCaseFinished(TestCaseFinished event) {
+        try {
+            if (scenarioNode.get() != null
+                    && event.getResult().getStatus() == io.cucumber.plugin.event.Status.FAILED) {
+                Throwable error = event.getResult().getError();
+                if (error != null) {
+                    scenarioNode.get().fail(error);
+                } else {
+                    scenarioNode.get().fail("Scenario failed");
+                }
+            }
+        } finally {
+            clearScenarioContext();
+        }
+    }
+
+    private static void clearScenarioContext() {
+        featureNode.remove();
+        scenarioNode.remove();
+        ExtentTestManager.clearTest();
+        MDC.remove("qa.scenarioId");
+        MDC.remove("qa.env");
+        MDC.remove("qa.browser");
+        MDC.remove("qa.execution");
     }
 
 
