@@ -2,7 +2,3 @@ environment: PROD
 baseUrl: http://portalpersonasqa.bice.cl/
 browser: chrome
 execution: local
-
-timeouts:
-  implicit: 5
-  explicit: 10
