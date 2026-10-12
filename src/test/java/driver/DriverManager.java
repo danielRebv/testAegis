@@ -20,8 +20,11 @@ public class DriverManager {
 
     public static void quitDriver() {
         WebDriver driver = driverThreadLocal.get();
-        if (driver != null) {
-            driver.quit();
+        try {
+            if (driver != null) {
+                driver.quit();
+            }
+        } finally {
             driverThreadLocal.remove();
         }
     }
