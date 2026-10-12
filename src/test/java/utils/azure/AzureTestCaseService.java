@@ -261,19 +261,15 @@ public class AzureTestCaseService {
             String comment
     ) throws IOException {
 
-        String body = """
-                [
-                  {
-                    "testPoint": { "id": %d },
-                    "testCase": { "id": %d },
-                    "testCaseRevision": 1,
-                    "testCaseTitle": "%s",
-                    "outcome": "%s",
-                    "state": "Completed",
-                    "comment": "%s"
-                  }
-                ]
-                """.formatted(testPointId, testCaseId, testCaseTitle, outcome, comment);
+        String body = mapper.writeValueAsString(List.of(Map.of(
+                "testPoint", Map.of("id", testPointId),
+                "testCase", Map.of("id", testCaseId),
+                "testCaseRevision", 1,
+                "testCaseTitle", String.valueOf(testCaseTitle),
+                "outcome", String.valueOf(outcome),
+                "state", "Completed",
+                "comment", String.valueOf(comment)
+        )));
 
         try (Response response = AzureClient.post(
                 AzureClient.getProject() + "/_apis/test/Runs/" + runId + "/results?api-version=7.1",
