@@ -72,8 +72,11 @@ public class AzureTestCaseService {
     ) throws IOException {
         Integer existingId = findTestCaseByAutomationId(automationId);
         if (existingId != null) {
-            if (UPDATED_AUTOMATION_IDS.add(automationId)) {
-                updateTestCase(existingId, title, steps, examples, automationId);
+            synchronized (UPDATED_AUTOMATION_IDS) {
+                if (!UPDATED_AUTOMATION_IDS.contains(automationId)) {
+                    updateTestCase(existingId, title, steps, examples, automationId);
+                    UPDATED_AUTOMATION_IDS.add(automationId);
+                }
             }
             return existingId;
         }
