@@ -10,6 +10,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 public final class AzureResultPublisher {
 
@@ -17,6 +20,16 @@ public final class AzureResultPublisher {
             LoggerFactory.getLogger(AzureResultPublisher.class);
 
     private AzureResultPublisher() {
+    }
+
+    private static final Map<AzureResultCollector.ResultKey, Integer> RESULT_IDS = new HashMap<>();
+    private static final Set<AzureResultCollector.ResultKey> ATTEMPTED = new HashSet<>();
+    private static final Set<AzureResultCollector.ResultKey> PUBLISHED = new HashSet<>();
+
+    public static synchronized void completed(int runId) {
+        RESULT_IDS.keySet().removeIf(key -> key.runId() == runId);
+        ATTEMPTED.removeIf(key -> key.runId() == runId);
+        PUBLISHED.removeIf(key -> key.runId() == runId);
     }
 
     public static synchronized void publish() throws IOException {
@@ -38,6 +51,10 @@ public final class AzureResultPublisher {
 
             var key = entry.getKey();
             var group = entry.getValue();
+
+            if (PUBLISHED.contains(key)) {
+                continue;
+            }
 
             List<AzureIteration> iterations = group.iterations();
 
@@ -63,14 +80,22 @@ public final class AzureResultPublisher {
                     iterations.size()
             );
 
-            int resultId = AzureTestCaseService.addTestCaseToRun(
-                    key.runId(),
-                    group.testPointId(),
-                    key.testCaseId(),
-                    group.testCaseTitle(),
-                    outcome,
-                    comment
-            );
+            Integer resultId = RESULT_IDS.get(key);
+            if (resultId == null) {
+                if (!ATTEMPTED.add(key)) {
+                    throw new IOException("Creación de resultado Azure sin confirmación para " + key
+                            + ". Requiere conciliación antes de reintentar; no se duplicará el POST.");
+                }
+                resultId = AzureTestCaseService.addTestCaseToRun(
+                        key.runId(),
+                        group.testPointId(),
+                        key.testCaseId(),
+                        group.testCaseTitle(),
+                        outcome,
+                        comment
+                );
+                RESULT_IDS.put(key, resultId);
+            }
 
             AzureTestCaseService.updateTestResultWithIterations(
                     key.runId(),
@@ -92,6 +117,7 @@ public final class AzureResultPublisher {
                     StandardOpenOption.CREATE,
                     StandardOpenOption.APPEND
             );
+            PUBLISHED.add(key);
 
             log.info(
                     "Resultado publicado | Run {} | Result {} | Iteraciones {}",
