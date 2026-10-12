@@ -11,8 +11,7 @@ import io.cucumber.plugin.event.PickleStepTestStep;
 import driver.DriverManager;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
-import config.ExecutionContext;
-import utils.azure.AzureResultPublisher;
+import utils.azure.AzureOfficialRunLifecycle;
 
 import java.util.Base64;
 
@@ -30,16 +29,12 @@ public class ExtentCucumberListener implements ConcurrentEventListener {
         publisher.registerHandlerFor(TestRunFinished.class, event -> {
 
             try {
-                if (ExecutionContext.canPublishOfficialResult()) {
-                    AzureResultPublisher.publish();
-                }
+                AzureOfficialRunLifecycle.finish(extent::flush);
             } catch (Exception e) {
                 throw new IllegalStateException(
                         "Error publicando resultados consolidados en Azure DevOps",
                         e
                 );
-            } finally {
-                extent.flush();
             }
         });
     }
