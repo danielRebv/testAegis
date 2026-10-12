@@ -57,51 +57,7 @@ public class DriverFactory {
         return switch (browserType) {
 
             case CHROME -> {
-
-                ChromeOptions options = new ChromeOptions();
-
-                if (ExecutionConfig.isHeadless()) {
-                    options.addArguments("--headless=new");
-                }
-
-                if (deviceProfile.isMobile()) {
-
-                    Map<String, Object> deviceMetrics = new HashMap<>();
-
-                    deviceMetrics.put(
-                            "width",
-                            deviceProfile.getWidth()
-                    );
-
-                    deviceMetrics.put(
-                            "height",
-                            deviceProfile.getHeight()
-                    );
-
-                    deviceMetrics.put(
-                            "pixelRatio",
-                            deviceProfile.getPixelRatio()
-                    );
-
-                    deviceMetrics.put("touch", true);
-
-                    Map<String, Object> mobileEmulation =
-                            new HashMap<>();
-
-                    mobileEmulation.put(
-                            "deviceMetrics",
-                            deviceMetrics
-                    );
-
-                    options.setExperimentalOption(
-                            "mobileEmulation",
-                            mobileEmulation
-                    );
-                }
-
-                options.addArguments("--ignore-certificate-errors");
-                options.addArguments("--remote-allow-origins=*");
-
+                ChromeOptions options = createChromeOptions(deviceProfile, ExecutionConfig.isHeadless());
                 yield new ChromeDriver(options);
             }
 
@@ -117,6 +73,31 @@ public class DriverFactory {
             default -> throw new IllegalArgumentException("Browser not supported: " + browserType);
         };
 
+    }
+
+    static Map<String, Object> createMobileEmulation(DeviceProfile profile) {
+        Map<String, Object> deviceMetrics = new HashMap<>();
+        deviceMetrics.put("width", profile.getWidth());
+        deviceMetrics.put("height", profile.getHeight());
+        deviceMetrics.put("pixelRatio", profile.getPixelRatio());
+        deviceMetrics.put("touch", true);
+
+        Map<String, Object> mobileEmulation = new HashMap<>();
+        mobileEmulation.put("deviceMetrics", deviceMetrics);
+        return mobileEmulation;
+    }
+
+    static ChromeOptions createChromeOptions(DeviceProfile profile, boolean headless) {
+        ChromeOptions options = new ChromeOptions();
+        if (headless) {
+            options.addArguments("--headless=new");
+        }
+        if (profile.isMobile()) {
+            options.setExperimentalOption("mobileEmulation", createMobileEmulation(profile));
+        }
+        options.addArguments("--ignore-certificate-errors");
+        options.addArguments("--remote-allow-origins=*");
+        return options;
     }
 
     static EdgeOptions createEdgeOptions(boolean headless) {
