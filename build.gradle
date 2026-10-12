@@ -133,7 +133,7 @@ tasks.withType(Test).configureEach {
     }
 }
 tasks.withType(Test).configureEach {
-    ignoreFailures = true
+    ignoreFailures = false
 }
 tasks.register("uploadReport", JavaExec) {
     mainClass = "utils.azure.AzureUploader"
