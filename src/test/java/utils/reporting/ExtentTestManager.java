@@ -13,4 +13,8 @@ public class ExtentTestManager {
     public static ExtentTest getTest() {
         return extentTest.get();
     }
+
+    public static void clearTest() {
+        extentTest.remove();
+    }
 }
