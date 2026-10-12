@@ -153,7 +153,6 @@ tasks.register("uploadReport", JavaExec) {
 }
 tasks.register("azureLocalSingle", Test) {
     useJUnitPlatform()
-    finalizedBy("uploadReport")
     outputs.upToDateWhen { false }
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath

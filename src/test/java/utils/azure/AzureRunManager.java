@@ -2,6 +2,7 @@ package utils.azure;
 
 import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 
 public final class AzureRunManager {
 
@@ -9,6 +10,24 @@ public final class AzureRunManager {
             new ConcurrentHashMap<>();
 
     private AzureRunManager() {
+    }
+
+    public static boolean hasOpenRuns() {
+        return !RUNS.isEmpty();
+    }
+
+    public static boolean isOpenRun(int runId) {
+        return RUNS.containsValue(runId);
+    }
+
+    public static Set<Integer> openRunIds() {
+        return Set.copyOf(RUNS.values());
+    }
+
+    public static void completed(int runId) {
+        synchronized (RUNS) {
+            RUNS.entrySet().removeIf(entry -> entry.getValue() == runId);
+        }
     }
 
     public static int getOrCreateRun(int planId) throws IOException {
