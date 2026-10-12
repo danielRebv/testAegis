@@ -106,7 +106,7 @@ public class DriverFactory {
             }
 
             case EDGE -> {
-                EdgeOptions options = new EdgeOptions();
+                EdgeOptions options = createEdgeOptions(ExecutionConfig.isHeadless());
                 yield new EdgeDriver(options);
             }
 
@@ -117,6 +117,14 @@ public class DriverFactory {
             default -> throw new IllegalArgumentException("Browser not supported: " + browserType);
         };
 
+    }
+
+    static EdgeOptions createEdgeOptions(boolean headless) {
+        EdgeOptions options = new EdgeOptions();
+        if (headless) {
+            options.addArguments("--headless=new");
+        }
+        return options;
     }
 
     private static WebDriver createRemoteDriver(BrowserType browserType) {
