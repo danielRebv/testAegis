@@ -22,15 +22,36 @@ jobs:
           GH_PROMPT_DISABLED: '1'
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::AEGIS_RELEASE_TOKEN is not configured."
+            echo "::error::AEGIS release download failed (authentication)."
             exit 1
           fi
+
+          if ! download_stderr="$(mktemp "$RUNNER_TEMP/aegis-download.XXXXXXXX" 2>/dev/null)"; then
+            echo "::error::AEGIS release download failed (other)."
+            exit 1
+          fi
+          trap 'rm -f -- "$download_stderr" >/dev/null 2>&1' EXIT
 
           if ! gh release download 'v0.7.0-alpha.1' \
             --repo 'danielRebv/aegis' \
             --pattern 'AEGIS-experimental-7fcf563e593a.zip' \
-            --output "$RUNNER_TEMP/AEGIS-experimental-7fcf563e593a.zip" >/dev/null 2>&1; then
-            echo "::error::AEGIS release download failed."
+            --output "$RUNNER_TEMP/AEGIS-experimental-7fcf563e593a.zip" >/dev/null 2>"$download_stderr"; then
+            unset GH_TOKEN
+            if grep -Eiq 'HTTP(/[0-9.]+)?[[:space:]]+401([^0-9]|$)|bad credentials|requires authentication|authentication (failed|required)|invalid token|token (has )?expired' "$download_stderr"; then
+              category='authentication'
+            elif grep -Eiq 'rate limit' "$download_stderr"; then
+              category='other'
+            elif grep -Eiq 'HTTP(/[0-9.]+)?[[:space:]]+403([^0-9]|$)|resource not accessible|permission denied|access denied|insufficient (scope|permission)' "$download_stderr"; then
+              category='permissions'
+            elif grep -Eiq 'release not found|no releases? found|release .+ (does not exist|was not found)' "$download_stderr"; then
+              category='release not found'
+            elif grep -Eiq 'could not resolve (host|proxy)|no such host|dial tcp|proxyconnect tcp|TLS handshake|i/o timeout|context deadline exceeded|connection (refused|reset|timed out)|network is unreachable|temporary failure in name resolution' "$download_stderr"; then
+              category='network'
+            else
+              category='other'
+            fi
+
+            printf '::error::AEGIS release download failed (%s).\n' "$category"
             exit 1
           fi
 
