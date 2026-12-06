@@ -1,0 +1,67 @@
+name: AEGIS integration smoke check
+
+"on":
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download the private AEGIS release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.AEGIS_RELEASE_TOKEN }}
+          GH_PROMPT_DISABLED: '1'
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::AEGIS_RELEASE_TOKEN is not configured."
+            exit 1
+          fi
+
+          if ! gh release download 'v0.7.0-alpha.1' \
+            --repo 'danielRebv/aegis' \
+            --pattern 'AEGIS-experimental-7fcf563e593a.zip' \
+            --output "$RUNNER_TEMP/AEGIS-experimental-7fcf563e593a.zip" >/dev/null 2>&1; then
+            echo "::error::AEGIS release download failed."
+            exit 1
+          fi
+
+      - name: Verify, extract, and start AEGIS
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/AEGIS-experimental-7fcf563e593a.zip"
+          expected_sha256='26718f09744224161783af4af35da305cab298bfb4850a11cc2c81304bec169c'
+          if ! printf '%s  %s\n' "$expected_sha256" "$archive" | sha256sum --check --status; then
+            echo "::error::AEGIS release SHA-256 verification failed."
+            exit 1
+          fi
+
+          distribution="$(mktemp -d "$RUNNER_TEMP/aegis.XXXXXXXX")"
+          if ! unzip -q "$archive" -d "$distribution" >/dev/null 2>&1; then
+            echo "::error::AEGIS distribution extraction failed."
+            exit 1
+          fi
+
+          mapfile -d '' -t launchers < <(
+            find "$distribution" -type f \( -iname aegis -o -iname aegis.sh \) -print0
+          )
+          if (( ${#launchers[@]} != 1 )); then
+            echo "::error::Expected exactly one Linux AEGIS launcher in the distribution."
+            exit 1
+          fi
+
+          launcher="${launchers[0]}"
+          if ! chmod u+x -- "$launcher" >/dev/null 2>&1 || ! "$launcher" --help >/dev/null 2>&1; then
+            echo "::error::AEGIS --help startup check failed."
+            exit 1
+          fi
+
+          echo "AEGIS --help exited successfully."
